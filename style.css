@@ -16,7 +16,6 @@ label { display: block; margin-bottom: .5rem; }
 .spread { justify-content: space-between; }
 input, button { font: inherit; }
 input { color: inherit; background: #141424; border: 1px solid #555674; border-radius: .6rem; padding: .6rem; max-width: 100%; }
-#code { width: 8rem; }
 button { cursor: pointer; border: 1px solid transparent; border-radius: .6rem; padding: .6rem .95rem; color: #241840; background: #c6b3ff; font-weight: 700; }
 button.secondary { color: inherit; background: transparent; border-color: #666784; }
 button:disabled { opacity: .55; cursor: wait; }

@@ -112,16 +112,7 @@ async function multipart(request, env, url, json) {
 async function route(request, env, headers) {
   const url = new URL(request.url);
   const json = (value, status = 200) => Response.json(value, { status, headers });
-  if (!env.ENTRANCE_CODE || !env.SESSION_SECRET) return json({ error: 'Storage setup is incomplete.' }, 503);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
-
-  if (request.method === 'POST' && url.pathname === '/enter') {
-    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-    if (!await allowEntry(env, ip)) return json({ error: 'Too many attempts. Try again in a minute.' }, 429);
-    const code = await request.text();
-    if (code !== env.ENTRANCE_CODE) return json({ error: 'Incorrect entrance code.' }, 401);
-    return json({ token: await issue(env, 'session', 12 * 3600) });
-  }
 
   const media = /^\/media\/([a-f0-9-]{36}\.(mp3|mp4))$/.exec(url.pathname);
   if (media && ['GET', 'HEAD'].includes(request.method)) {
@@ -143,8 +134,6 @@ async function route(request, env, headers) {
     return new Response(body, { headers, status: range ? 206 : 200 });
   }
 
-  const session = request.headers.get('Authorization')?.replace(/^Bearer /, '');
-  if (!await valid(env, session, 'session')) return json({ error: 'Enter the room code again.' }, 401);
   if (media && request.method === 'DELETE') {
     await env.MEDIA.delete(media[1]);
     return new Response(null, { status: 204, headers });

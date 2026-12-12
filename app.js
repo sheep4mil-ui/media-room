@@ -4,8 +4,7 @@ import { setupAudioOutput } from './audio-output.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const status = (message) => { $('status').textContent = message; };
-const sessionKey = 'media-room-token';
-let token = sessionStorage.getItem(sessionKey);
+let token = 'open';
 let selection = 0;
 let refreshId = 0;
 let activeParts = [];
@@ -19,12 +18,7 @@ function stopPlayback() {
 }
 
 function leave(message = '') {
-  token = null;
-  sessionStorage.removeItem(sessionKey);
   stopPlayback();
-  refreshId++;
-  $('library').hidden = true;
-  $('entrance').hidden = false;
   $('tracks').replaceChildren();
   status(message);
 }
@@ -32,11 +26,8 @@ function leave(message = '') {
 async function request(path, options = {}) {
   if (!apiUrl) throw new Error('Cloud storage setup is still pending.');
   const headers = new Headers(options.headers);
-  const session = token;
-  if (session) headers.set('Authorization', 'Bearer ' + session);
   const response = await fetch(apiUrl.replace(/\/$/, '') + path, { ...options, headers });
   const body = await response.json().catch(() => ({}));
-  if (response.status === 401 && session && token === session) leave(body.error);
   if (!response.ok) {
     const error = new Error(body.error || 'Request failed (HTTP ' + response.status + ').');
     error.status = response.status;
@@ -171,7 +162,6 @@ async function play(name, parts, button) {
 }
 
 async function openRoom() {
-  $('entrance').hidden = true;
   $('library').hidden = false;
   $('empty').hidden = true;
   status('Loading your library…');
@@ -182,24 +172,6 @@ async function openRoom() {
     status(error.message);
   }
 }
-
-$('gate').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const button = event.currentTarget.querySelector('button');
-  button.disabled = true;
-  status('Checking code…');
-  try {
-    const session = await request('/enter', { method: 'POST', body: $('code').value });
-    token = session.token;
-    sessionStorage.setItem(sessionKey, token);
-    $('gate').reset();
-    await openRoom();
-  } catch (error) {
-    status(error.message);
-  } finally {
-    button.disabled = false;
-  }
-});
 
 async function retryUploadStep(path, options) {
   for (let attempt = 1; ; attempt++) {
@@ -281,7 +253,6 @@ $('upload').addEventListener('submit', async (event) => {
   }
 });
 
-$('logout').addEventListener('click', () => leave());
 $('refresh').addEventListener('click', openRoom);
-if (token) openRoom();
+openRoom();
 
